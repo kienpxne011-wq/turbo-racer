@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>極速狂飆 Turbo Racer</title>
+<style>
+:root{--bg:#f4f1ea;--fg:#222;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15171c;--fg:#eee}}
+:root[data-theme="dark"]{--bg:#15171c;--fg:#eee}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Noto Sans TC",sans-serif;text-align:center}
+canvas{width:100%;max-width:360px;max-height:78vh;image-rendering:pixelated;touch-action:none;background:#2b2f36;border-radius:8px;margin-top:8px}
+p{font-size:14px;margin:8px 12px}
+</style></head><body>
+<canvas id="g"></canvas>
+<p>PC：← → 或 A D 左右移動　手機：點左／右半邊移動</p>
+<script>
+const c=document.getElementById('g'),x=c.getContext('2d'),W=320,H=480,RL=40,RR=280;c.width=W;c.height=H;
+const K={};let S='menu',best=0,P,T,C,sc,sp,off,tm,coins,touch=0;
+try{best=+localStorage.getItem('raceBest')||0}catch(e){}
+const cols=['#e8564a','#4a9be8','#e8c64a','#a64ae8','#4ae8b0'];
+function start(){P={x:160,y:400,w:22,h:40};T=[];C=[];sc=0;sp=3;off=0;tm=0;coins=0;S='play'}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();K[k]=1;if(k==' '||k.startsWith('arrow'))e.preventDefault();if((k==' '||k=='enter')&&S!='play'){S=S=='over'?'menu':(start(),'play')}});
+addEventListener('keyup',e=>K[e.key.toLowerCase()]=0);
+c.addEventListener('pointerdown',e=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W;
+ if(S=='menu'){start();return}if(S=='over'){S='menu';return}touch=px<W/2?-1:1});
+addEventListener('pointerup',()=>touch=0);
+function hit(a,b){return Math.abs(a.x-b.x)<(a.w+b.w)/2-2&&Math.abs(a.y-b.y)<(a.h+b.h)/2-2}
+function up(){
+ tm++;sp=Math.min(9,3+tm/600);off=(off+sp)%40;sc+=sp/10;
+ const d=(K.d||K.arrowright?1:0)-(K.a||K.arrowleft?1:0)||touch;
+ P.x=Math.max(RL+14,Math.min(RR-14,P.x+d*4.2));
+ if(tm%Math.max(18,60-Math.floor(tm/90))==0){const l=Math.floor(Math.random()*4);T.push({x:RL+30+l*60,y:-40,w:24,h:42,v:sp*(.35+Math.random()*.4),c:cols[Math.floor(Math.random()*5)]})}
+ if(tm%90==0){C.push({x:RL+30+Math.floor(Math.random()*4)*60,y:-20,w:14,h:14})}
+ T.forEach(t=>t.y+=sp-t.v);C.forEach(o=>o.y+=sp);
+ for(const t of T)if(hit(P,t)){S='over';const s=Math.floor(sc);if(s>best){best=s;try{localStorage.setItem('raceBest',s)}catch(e){}}return}
+ C=C.filter(o=>{if(hit(P,o)){coins++;sc+=50;return false}return o.y<H+20});T=T.filter(t=>t.y<H+50)}
+function car(o,col){x.fillStyle='#0006';x.fillRect(o.x-o.w/2+2,o.y-o.h/2+3,o.w,o.h);x.fillStyle=col;x.fillRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);x.fillStyle='#9cd';x.fillRect(o.x-o.w/2+3,o.y-o.h/2+9,o.w-6,10);x.fillStyle='#111';x.fillRect(o.x-o.w/2-2,o.y-o.h/2+5,3,9);x.fillRect(o.x+o.w/2-1,o.y-o.h/2+5,3,9);x.fillRect(o.x-o.w/2-2,o.y+o.h/2-14,3,9);x.fillRect(o.x+o.w/2-1,o.y+o.h/2-14,3,9)}
+function txt(t,px,py,sz,col){x.fillStyle=col||'#fff';x.font='bold '+sz+'px sans-serif';x.textAlign='center';x.fillText(t,px,py)}
+function draw(){
+ x.fillStyle='#3a8a4a';x.fillRect(0,0,W,H);x.fillStyle='#444a55';x.fillRect(RL,0,RR-RL,H);
+ x.fillStyle='#ddd';x.fillRect(RL-3,0,3,H);x.fillRect(RR,0,3,H);
+ for(let l=1;l<4;l++)for(let y=-40;y<H;y+=40){x.fillRect(RL+l*60-1,y+off,3,20)}
+ if(S=='menu'){car({x:160,y:230,w:22,h:40},cols[0]);txt('極速狂飆',160,110,32);txt('Turbo Racer',160,134,14,'#9fd');txt('點擊或按空白鍵開始',160,330,15);txt('最高分：'+best,160,360,14,'#fc6');return}
+ C.forEach(o=>{x.fillStyle='#fc3';x.beginPath();x.arc(o.x,o.y,7,0,7);x.fill();x.fillStyle='#a80';x.fillRect(o.x-1,o.y-4,2,8)});
+ T.forEach(t=>car(t,t.c));car(P,'#fff');
+ x.fillStyle='#000a';x.fillRect(0,0,W,24);txt('分數 '+Math.floor(sc),60,17,14);txt('時速 '+Math.round(sp*25)+' km/h',160,17,12,'#9fd');txt('金幣 '+coins,268,17,14,'#fc3');
+ if(S=='over'){x.fillStyle='#000b';x.fillRect(0,0,W,H);txt('撞車了！',160,180,30,'#f66');txt('分數：'+Math.floor(sc),160,222,20);txt('最高分：'+best,160,250,16,'#fc6');txt('點擊或按空白鍵回選單',160,320,14)}}
+(function loop(){if(S=='play')up();draw();requestAnimationFrame(loop)})();
+</script></body></html>
